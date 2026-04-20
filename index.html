@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rocco Pricing Model</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f9f9f7; color: #1a1a18; padding: 2rem; }
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f1efe8;
+    --color-background-tertiary: #f9f9f7;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-text-tertiary: #888780;
+    --color-border-tertiary: rgba(0,0,0,0.15);
+    --color-border-secondary: rgba(0,0,0,0.3);
+    --color-border-primary: rgba(0,0,0,0.4);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #2c2c2a;
+      --color-background-secondary: #444441;
+      --color-background-tertiary: #1a1a18;
+      --color-text-primary: #f1efe8;
+      --color-text-secondary: #b4b2a9;
+      --color-text-tertiary: #888780;
+      --color-border-tertiary: rgba(255,255,255,0.15);
+      --color-border-secondary: rgba(255,255,255,0.3);
+      --color-border-primary: rgba(255,255,255,0.4);
+    }
+    body { background: #1a1a18; color: #f1efe8; }
+  }
+
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.25rem; color: var(--color-text-primary); }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 6px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); font-size: 13px; cursor: pointer; background: transparent; color: var(--color-text-secondary); }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .metric-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+  .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .plan { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.1rem; }
+  .plan.featured { border: 2px solid #378ADD; }
+  .plan-badge { font-size: 11px; background: #E6F1FB; color: #0C447C; padding: 3px 10px; border-radius: var(--border-radius-md); display: inline-block; margin-bottom: 8px; }
+  .plan-name { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+  .plan-price { font-size: 22px; font-weight: 500; margin: 6px 0 2px; }
+  .plan-price span { font-size: 13px; font-weight: 400; color: var(--color-text-secondary); }
+  .plan-row { font-size: 12px; color: var(--color-text-secondary); padding: 3px 0; border-top: 0.5px solid var(--color-border-tertiary); }
+  .plan-row strong { color: var(--color-text-primary); }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .slider-label { font-size: 13px; color: var(--color-text-secondary); min-width: 120px; }
+  .slider-val { font-size: 13px; font-weight: 500; min-width: 80px; text-align: right; }
+  .cost-breakdown { font-size: 13px; }
+  .cost-row { display: flex; justify-content: space-between; padding: 6px 0; border-top: 0.5px solid var(--color-border-tertiary); }
+  .cost-row.total { font-weight: 500; color: var(--color-text-primary); border-top: 1px solid var(--color-border-secondary); }
+  .cost-row.margin { color: #3B6D11; }
+  h3 { font-size: 15px; font-weight: 500; margin: 1.5rem 0 0.75rem; color: var(--color-text-primary); }
+  .note { font-size: 12px; color: var(--color-text-tertiary); margin-top: 0.5rem; }
+  table { width: 100%; font-size: 12px; border-collapse: collapse; }
+  th { font-weight: 500; font-size: 11px; color: var(--color-text-secondary); text-align: left; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-secondary); }
+  td { padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); }
+  td:first-child { color: var(--color-text-primary); font-weight: 500; }
+  .green { color: #3B6D11; }
+  .amber { color: #854F0B; }
+
+  .credit-pack-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .credit-pack { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem; cursor: pointer; transition: border-color 0.15s; }
+  .credit-pack:hover { border-color: var(--color-border-secondary); }
+  .credit-pack.selected { border: 2px solid #378ADD; }
+  .credit-pack.best-value { border: 2px solid #1D9E75; }
+  .credit-pack.selected.best-value { border: 2px solid #378ADD; }
+  .pack-badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; display: inline-block; margin-bottom: 8px; }
+  .pack-badge.popular { background: #E6F1FB; color: #185FA5; }
+  .pack-badge.value { background: #E1F5EE; color: #0F6E56; }
+  .pack-badge.placeholder { opacity: 0; }
+  .pack-credits { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .pack-credits-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .pack-price { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin: 6px 0 2px; }
+  .pack-per { font-size: 11px; color: var(--color-text-tertiary); }
+  .pack-savings { font-size: 11px; color: #0F6E56; margin-top: 4px; font-weight: 500; }
+
+  .buy-summary { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .buy-summary-row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: var(--color-text-secondary); }
+  .buy-summary-row.total { font-weight: 500; color: var(--color-text-primary); border-top: 0.5px solid var(--color-border-secondary); margin-top: 6px; padding-top: 10px; }
+  .buy-btn { display: block; width: 100%; padding: 10px; border-radius: var(--border-radius-md); border: none; background: #185FA5; color: #E6F1FB; font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 8px; }
+  .buy-btn:hover { background: #0C447C; }
+  .autotopup-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 0.85rem 1rem; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 1rem; }
+  .toggle { width: 36px; height: 20px; border-radius: 999px; background: var(--color-border-secondary); position: relative; cursor: pointer; flex-shrink: 0; margin-top: 2px; transition: background 0.2s; }
+  .toggle.on { background: #185FA5; }
+  .toggle::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: white; top: 3px; left: 3px; transition: left 0.2s; }
+  .toggle.on::after { left: 19px; }
+  .toggle-label { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .toggle-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+
+  .low-balance-banner { background: #FAEEDA; border: 0.5px solid #EF9F27; border-radius: var(--border-radius-md); padding: 0.75rem 1rem; display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+  .low-balance-dot { width: 8px; height: 8px; border-radius: 50%; background: #BA7517; flex-shrink: 0; }
+  .low-balance-text { font-size: 12px; color: #633806; flex: 1; }
+  .low-balance-cta { font-size: 12px; color: #185FA5; cursor: pointer; font-weight: 500; white-space: nowrap; }
+
+  .credit-uses { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
+  .credit-use { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.65rem 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+  .credit-use-name { font-size: 12px; color: var(--color-text-secondary); }
+  .credit-use-cost { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .credit-use-sub { font-size: 10px; color: var(--color-text-tertiary); }
+
+  input[type=range] { accent-color: #185FA5; }
+</style>
+</head>
+<body>
+
+<h1>Rocco — Pricing Model</h1>
+<p class="subtitle">Subscription tiers · Credit top-ups · Margin calculator · Cost structure</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('tiers',this)">Pricing tiers</button>
+  <button class="tab" onclick="showTab('buy',this)">Buy credits</button>
+  <button class="tab" onclick="showTab('calc',this)">Margin calculator</button>
+  <button class="tab" onclick="showTab('credits',this)">Credit packs</button>
+  <button class="tab" onclick="showTab('costs',this)">Cost structure</button>
+</div>
+
+<!-- TIERS -->
+<div id="tiers" class="section active">
+  <div class="plan-grid">
+    <div class="plan">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">$49<span>/mo</span></div>
+      <div class="plan-row">LinkedIn scrapes <strong>1,000</strong></div>
+      <div class="plan-row">Bundled credits <strong>500</strong></div>
+      <div class="plan-row">Your cost est. <strong class="green">~$1.50</strong></div>
+      <div class="plan-row">Gross margin <strong class="green">~97%</strong></div>
+    </div>
+    <div class="plan featured">
+      <div class="plan-badge">Most popular</div>
+      <div class="plan-name">Growth</div>
+      <div class="plan-price">$149<span>/mo</span></div>
+      <div class="plan-row">LinkedIn scrapes <strong>5,000</strong></div>
+      <div class="plan-row">Bundled credits <strong>3,000</strong></div>
+      <div class="plan-row">Your cost est. <strong class="green">~$15</strong></div>
+      <div class="plan-row">Gross margin <strong class="green">~90%</strong></div>
+    </div>
+    <div class="plan">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$349<span>/mo</span></div>
+      <div class="plan-row">LinkedIn scrapes <strong>15,000</strong></div>
+      <div class="plan-row">Bundled credits <strong>10,000</strong></div>
+      <div class="plan-row">Your cost est. <strong class="green">~$50</strong></div>
+      <div class="plan-row">Gross margin <strong class="green">~86%</strong></div>
+    </div>
+    <div class="plan">
+      <div class="plan-name">Scale</div>
+      <div class="plan-price">$799<span>/mo</span></div>
+      <div class="plan-row">LinkedIn scrapes <strong>50,000</strong></div>
+      <div class="plan-row">Bundled credits <strong>30,000</strong></div>
+      <div class="plan-row">Your cost est. <strong class="green">~$165</strong></div>
+      <div class="plan-row">Gross margin <strong class="green">~79%</strong></div>
+    </div>
+  </div>
+  <p class="note">Scrapes covered by subscription. Credits reveal contact data (1 credit = 1 email, 3 credits = 1 phone). Need more? Top up anytime from the Buy credits tab.</p>
+</div>
+
+<!-- BUY CREDITS -->
+<div id="buy" class="section">
+  <div class="low-balance-banner">
+    <div class="low-balance-dot"></div>
+    <div class="low-balance-text">You have <strong>47 credits</strong> remaining. Top up to keep revealing contacts without interruption.</div>
+    <div class="low-balance-cta">Top up now</div>
+  </div>
+
+  <div style="margin-bottom:0.75rem;">
+    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:0.5rem;">What credits do</div>
+    <div class="credit-uses">
+      <div class="credit-use"><span><div class="credit-use-name">Reveal email</div><div class="credit-use-sub">Business + personal</div></span><span class="credit-use-cost">1 credit</span></div>
+      <div class="credit-use"><span><div class="credit-use-name">Reveal phone</div><div class="credit-use-sub">Mobile preferred</div></span><span class="credit-use-cost">3 credits</span></div>
+      <div class="credit-use"><span><div class="credit-use-name">Reveal both</div><div class="credit-use-sub">Email + phone bundle</div></span><span class="credit-use-cost">4 credits</span></div>
+      <div class="credit-use"><span><div class="credit-use-name">LinkedIn scrape</div><div class="credit-use-sub">Covered by plan</div></span><span class="credit-use-cost">Free</span></div>
+    </div>
+  </div>
+
+  <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:0.75rem;">Choose a top-up pack</div>
+  <div class="credit-pack-grid">
+    <div class="credit-pack" id="pack-0" onclick="selectPack(0)">
+      <div class="pack-badge placeholder">x</div>
+      <div class="pack-credits">500</div>
+      <div class="pack-credits-label">credits</div>
+      <div class="pack-price">$39</div>
+      <div class="pack-per">$0.078 / credit</div>
+      <div class="pack-savings">&nbsp;</div>
+    </div>
+    <div class="credit-pack selected" id="pack-1" onclick="selectPack(1)">
+      <div class="pack-badge popular">Popular</div>
+      <div class="pack-credits">2,000</div>
+      <div class="pack-credits-label">credits</div>
+      <div class="pack-price">$129</div>
+      <div class="pack-per">$0.065 / credit</div>
+      <div class="pack-savings">Save 17% vs starter</div>
+    </div>
+    <div class="credit-pack best-value" id="pack-2" onclick="selectPack(2)">
+      <div class="pack-badge value">Best value</div>
+      <div class="pack-credits">6,000</div>
+      <div class="pack-credits-label">credits</div>
+      <div class="pack-price">$329</div>
+      <div class="pack-per">$0.055 / credit</div>
+      <div class="pack-savings">Save 29% vs starter</div>
+    </div>
+    <div class="credit-pack" id="pack-3" onclick="selectPack(3)">
+      <div class="pack-badge popular">Agency</div>
+      <div class="pack-credits">20,000</div>
+      <div class="pack-credits-label">credits</div>
+      <div class="pack-price">$899</div>
+      <div class="pack-per">$0.045 / credit</div>
+      <div class="pack-savings">Save 42% vs starter</div>
+    </div>
+  </div>
+
+  <div class="buy-summary">
+    <div class="buy-summary-row"><span>Selected pack</span><span id="sum-pack">2,000 credits</span></div>
+    <div class="buy-summary-row"><span>Price per credit</span><span id="sum-per">$0.065</span></div>
+    <div class="buy-summary-row"><span>Credits after purchase</span><span id="sum-after" class="green">2,047 credits</span></div>
+    <div class="buy-summary-row total"><span>Total charged today</span><span id="sum-total">$129.00</span></div>
+  </div>
+
+  <button class="buy-btn">Purchase credits</button>
+
+  <div class="autotopup-box">
+    <div class="toggle" id="autotoggle" onclick="toggleAuto()"></div>
+    <div>
+      <div class="toggle-label">Auto top-up</div>
+      <div class="toggle-sub" id="auto-sub">Automatically purchase the selected pack when your balance drops below 200 credits. Never get blocked mid-workflow.</div>
+    </div>
+  </div>
+
+  <p class="note">Credits never expire. Unused credits roll over month to month. All purchases are one-time charges to your card on file.</p>
+</div>
+
+<!-- MARGIN CALC -->
+<div id="calc" class="section">
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Monthly revenue</div><div class="metric-val" id="rev">$149</div></div>
+    <div class="metric"><div class="metric-label">Your cost</div><div class="metric-val" id="cost">$15</div></div>
+    <div class="metric"><div class="metric-label">Gross profit</div><div class="metric-val" id="profit">$134</div></div>
+    <div class="metric"><div class="metric-label">Gross margin</div><div class="metric-val" id="margin">90%</div></div>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Subscription price</span>
+    <input type="range" min="49" max="999" step="10" value="149" id="sl-price" style="flex:1;" oninput="calc()">
+    <span class="slider-val" id="sl-price-v">$149</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Scrapes (×1,000)</span>
+    <input type="range" min="1" max="50" step="1" value="5" id="sl-scrapes" style="flex:1;" oninput="calc()">
+    <span class="slider-val" id="sl-scrapes-v">5,000</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Emails revealed</span>
+    <input type="range" min="0" max="5000" step="50" value="200" id="sl-emails" style="flex:1;" oninput="calc()">
+    <span class="slider-val" id="sl-emails-v">200</span>
+  </div>
+  <div class="slider-row">
+    <span class="slider-label">Phones revealed</span>
+    <input type="range" min="0" max="1000" step="10" value="50" id="sl-phones" style="flex:1;" oninput="calc()">
+    <span class="slider-val" id="sl-phones-v">50</span>
+  </div>
+  <div class="cost-breakdown" style="max-width: 420px;">
+    <div class="cost-row"><span style="color:var(--color-text-secondary)">Apify (scraping)</span><span id="c-apify">$8</span></div>
+    <div class="cost-row"><span style="color:var(--color-text-secondary)">Wiza emails</span><span id="c-emails">$6</span></div>
+    <div class="cost-row"><span style="color:var(--color-text-secondary)">Wiza phones</span><span id="c-phones">$4</span></div>
+    <div class="cost-row"><span style="color:var(--color-text-secondary)">Infra (Supabase + Renderer)</span><span>~$10</span></div>
+    <div class="cost-row total"><span>Total cost</span><span id="c-total">$27</span></div>
+    <div class="cost-row margin"><span>Net margin</span><span id="c-margin">82%</span></div>
+  </div>
+</div>
+
+<!-- CREDIT PACKS ANALYSIS -->
+<div id="credits" class="section">
+  <h3 style="margin-top:0">Credit pack pricing</h3>
+  <p class="note" style="margin-bottom:1rem">1 email = 1 credit. 1 phone = 3 credits. Your Wiza cost: ~$0.03/email, ~$0.075/phone at Tier 1.</p>
+  <table>
+    <tr><th>Pack</th><th>Credits</th><th>Price</th><th>$/credit</th><th>Your cost</th><th>Margin</th></tr>
+    <tr><td>Starter</td><td>500</td><td>$39</td><td>$0.078</td><td>~$10</td><td class="green">74%</td></tr>
+    <tr><td>Basic</td><td>2,000</td><td>$129</td><td>$0.065</td><td>~$40</td><td class="green">69%</td></tr>
+    <tr><td>Pro</td><td>6,000</td><td>$329</td><td>$0.055</td><td>~$115</td><td class="green">65%</td></tr>
+    <tr><td>Agency</td><td>20,000</td><td>$899</td><td>$0.045</td><td>~$380</td><td class="green">58%</td></tr>
+  </table>
+  <p class="note" style="margin-top:0.75rem">Larger packs = more customer savings, but your margin holds because Wiza bulk tiers also get cheaper.</p>
+</div>
+
+<!-- COST STRUCTURE -->
+<div id="costs" class="section">
+  <h3 style="margin-top:0">Your unit cost reference</h3>
+  <table>
+    <tr><th>Service</th><th>Action</th><th>Your cost</th><th>Notes</th></tr>
+    <tr><td>Apify</td><td>1,000 LinkedIn scrapes</td><td>$1.50</td><td>Google X-ray search</td></tr>
+    <tr><td>Wiza Tier 1</td><td>Email reveal</td><td>$0.030</td><td>600k credits/yr plan</td></tr>
+    <tr><td>Wiza Tier 1</td><td>Phone reveal</td><td>$0.075</td><td>600k credits/yr plan</td></tr>
+    <tr><td>Wiza Tier 2</td><td>Email reveal</td><td>$0.024</td><td>1.2M credits/yr plan</td></tr>
+    <tr><td>Wiza Tier 2</td><td>Phone reveal</td><td>$0.060</td><td>1.2M credits/yr plan</td></tr>
+    <tr><td>Wiza Tier 3</td><td>Email reveal</td><td>$0.020</td><td>3M credits/yr plan</td></tr>
+    <tr><td>Wiza Tier 3</td><td>Phone reveal</td><td>$0.050</td><td>3M credits/yr plan</td></tr>
+    <tr><td>Supabase</td><td>DB + auth</td><td>~$5–25/mo</td><td>Fixed, fractional</td></tr>
+    <tr><td>Renderer</td><td>Rendering</td><td>~$5–15/mo</td><td>Fixed, fractional</td></tr>
+  </table>
+</div>
+
+<script>
+const packs = [
+  { credits: 500, price: 39, per: 0.078 },
+  { credits: 2000, price: 129, per: 0.065 },
+  { credits: 6000, price: 329, per: 0.055 },
+  { credits: 20000, price: 899, per: 0.045 },
+];
+let selectedPack = 1;
+let autoOn = false;
+const currentBalance = 47;
+
+function showTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+function selectPack(i) {
+  selectedPack = i;
+  document.querySelectorAll('.credit-pack').forEach((p, idx) => {
+    p.classList.remove('selected');
+    if (idx === i) p.classList.add('selected');
+  });
+  const p = packs[i];
+  document.getElementById('sum-pack').textContent = p.credits.toLocaleString() + ' credits';
+  document.getElementById('sum-per').textContent = '$' + p.per.toFixed(3);
+  document.getElementById('sum-after').textContent = (currentBalance + p.credits).toLocaleString() + ' credits';
+  document.getElementById('sum-total').textContent = '$' + p.price.toFixed(2);
+}
+
+function toggleAuto() {
+  autoOn = !autoOn;
+  const el = document.getElementById('autotoggle');
+  el.classList.toggle('on', autoOn);
+  document.getElementById('auto-sub').textContent = autoOn
+    ? "Auto top-up is ON. We'll charge your card when balance drops below 200 credits."
+    : "Automatically purchase the selected pack when your balance drops below 200 credits. Never get blocked mid-workflow.";
+}
+
+function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+function pct(n) { return Math.round(n) + '%'; }
+
+function calc() {
+  const price = +document.getElementById('sl-price').value;
+  const scrapes = +document.getElementById('sl-scrapes').value * 1000;
+  const emails = +document.getElementById('sl-emails').value;
+  const phones = +document.getElementById('sl-phones').value;
+  document.getElementById('sl-price-v').textContent = fmt(price);
+  document.getElementById('sl-scrapes-v').textContent = scrapes.toLocaleString();
+  document.getElementById('sl-emails-v').textContent = emails.toLocaleString();
+  document.getElementById('sl-phones-v').textContent = phones.toLocaleString();
+  const cApify = (scrapes / 1000) * 1.50;
+  const cEmails = emails * 0.030;
+  const cPhones = phones * 0.075;
+  const cInfra = 10;
+  const cTotal = cApify + cEmails + cPhones + cInfra;
+  const profit = price - cTotal;
+  const marginPct = (profit / price) * 100;
+  document.getElementById('c-apify').textContent = fmt(cApify);
+  document.getElementById('c-emails').textContent = fmt(cEmails);
+  document.getElementById('c-phones').textContent = fmt(cPhones);
+  document.getElementById('c-total').textContent = fmt(cTotal);
+  document.getElementById('c-margin').textContent = pct(Math.max(0, marginPct));
+  document.getElementById('rev').textContent = fmt(price);
+  document.getElementById('cost').textContent = fmt(cTotal);
+  document.getElementById('profit').textContent = fmt(profit);
+  document.getElementById('margin').textContent = pct(Math.max(0, marginPct));
+}
+calc();
+</script>
+</body>
+</html>
